@@ -52,7 +52,7 @@ export class Graph {
   addNode(node) { this.nodes.set(node.id, node); return this; }
   removeNode(id) {
     this.nodes.delete(id);
-    this.wires = this.wires.filter(w => !w.from.startsWith(id) && !w.to.startsWith(id));
+    this.wires = this.wires.filter(w => w.from.split('::')[0] !== id && w.to.split('::')[0] !== id);
   }
   connect(wire) { this.wires.push(wire); return this; }
   disconnect(from, to) { this.wires = this.wires.filter(w => !(w.from === from && w.to === to)); }
@@ -146,9 +146,8 @@ export function layoutGraph(graph) {
       }
       // Pull connected nodes closer (only if they're already nearby).
       for (const w of graph.wires) {
-        const other = w.from.startsWith(a.id)
-          ? graph.nodes.get(w.to.split('::')[0])
-          : w.to.startsWith(a.id) ? graph.nodes.get(w.from.split('::')[0]) : null;
+        const [from, to] = [w.from.split('::')[0], w.to.split('::')[0]];
+        const other = from === a.id ? graph.nodes.get(to) : to === a.id ? graph.nodes.get(from) : null;
         if (other) {
           const ddx = other.x - a.x;
           const ddy = other.y - a.y;

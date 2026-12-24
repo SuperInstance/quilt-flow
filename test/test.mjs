@@ -90,5 +90,14 @@ test('ASCII rendering produces a non-empty string', () => {
   }
 });
 
+test('removing a node keeps wires of nodes that share its prefix', () => {
+  const g = new Graph();
+  const a = new Node({ id: 'a' }), ab = new Node({ id: 'ab' }), c = new Node({ id: 'c' });
+  g.addNode(a).addNode(ab).addNode(c);
+  g.connect(new Wire({ from: ab.outputPort, to: c.inputPort }));
+  g.removeNode('a');
+  eq(g.wires.length, 1);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

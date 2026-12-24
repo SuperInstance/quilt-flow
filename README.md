@@ -5,7 +5,7 @@
 A sketch. The data model is stable; the UI is the easy part.
 
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-8%2F8-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-npm%20test-brightgreen)]()
 [![Try it](https://img.shields.io/badge/try-live-7ec699)](https://superinstance.github.io/quilt/landing/studio.html)
 
 **[→ Try Quilt Studio live](https://superinstance.github.io/quilt/landing/studio.html)** — full visual editor with drag-drop, time-travel, encryption, multi-user collab.
@@ -14,23 +14,23 @@ A sketch. The data model is stable; the UI is the easy part.
 
 ## ⚡ See it in 30 seconds
 
+Not on npm yet: clone this repo, save the snippet as `demo.mjs` in its root and run `node demo.mjs`.
+
 ```javascript
-import { Node, Wire, Graph, layoutGraph, toAscii } from 'quilt-flow';
+import { Node, Wire, Graph, layoutGraph, toAscii } from './src/index.js';
 
 // Define nodes
-const temp = new Node('sensor.temp', 'sensor', { x: 100, y: 100 });
-const fan  = new Node('fan.duty', 'formula', { x: 300, y: 100 });
-const led  = new Node('led.on', 'io', { x: 500, y: 100 });
+const temp = new Node({ id: 'temp', kind: 'sensor', label: 'T' });
+const fan  = new Node({ id: 'fan',  kind: 'formula', label: 'F', config: { expr: 'temp > 25 ? 1 : 0' } });
 
 // Wire them
-const wire = new Wire(temp, fan, 'signal');
+const graph = new Graph().addNode(temp).addNode(fan);
+graph.connect(new Wire({ from: temp.outputPort, to: fan.inputPort }));
 
-// Compute layout (force-directed)
-const graph = new Graph([temp, fan, led], [wire]);
-layoutGraph(graph, { iterations: 100 });
-
-// Render to ASCII (or SVG, or Canvas)
-console.log(toAscii(graph));
+// Lay out, draw, and turn into a sheet
+layoutGraph(graph);
+console.log(toAscii(graph, 40, 10));
+console.log(graph.toSheet({ id: 'greenhouse' }));
 ```
 
 That's the whole data model. `Node`, `Wire`, `Graph`, `layoutGraph`, `toAscii`. The rest is UI.
@@ -61,15 +61,14 @@ That's the whole data model. `Node`, `Wire`, `Graph`, `layoutGraph`, `toAscii`. 
 
 ## 🎁 What's in the box
 
-- **Drag-drop cell wiring** — click a node's output, click another node's input, done
+- **Nodes and wires** — `connect`, `disconnect`, `removeNode`
 - **Force-directed layout** — cells arrange themselves based on their connections
-- **Grid layout** — for when you want explicit positioning
-- **Tree layout** — for hierarchical sheets
 - **ASCII renderer** — `toAscii(graph)` for terminal UIs
-- **SVG renderer** — for the web
-- **Canvas renderer** — for 60fps animations
-- **YAML export** — the visual graph is just a sheet
-- **8 unit tests** pass
+- **Sheet export** — `graph.toSheet()`: the visual graph is just a sheet (a plain object)
+- **Palette** — the eight cell kinds with icons and colours
+- **Tests** — `npm test`
+
+Not built here yet: drag-and-drop, grid and tree layouts, SVG and canvas renderers. The boxes drawn above and below show where it is going.
 
 ---
 
@@ -129,38 +128,26 @@ The renderers are interchangeable. The same data drives a TUI, a web app, a 60fp
 ```bash
 git clone https://github.com/SuperInstance/quilt-flow
 cd quilt-flow
-node src/index.js test
+npm test
 ```
 
-8 tests, 0 failures. The data model is complete; the web UI lives in Quilt Studio.
+The web UI lives in Quilt Studio.
 
 ---
 
 ## 📚 API reference
 
 ```javascript
-class Node {
-  constructor(id, kind, { x, y, label?, data? });
-  // properties: id, kind, x, y, label, data
-  // methods: moveTo(x, y), clone()
-}
+new Node({ id, x, y, kind = 'value', label = '', config = {} });
+// node.inputPort, node.outputPort
 
-class Wire {
-  constructor(from, to, signal = 'signal');
-  // properties: from, to, signal
-  // methods: midpoint(), length()
-}
+new Wire({ from, to, label = '' });   // from and to are port ids
 
-class Graph {
-  constructor(nodes, wires);
-  // properties: nodes, wires
-  // methods: addNode(), addWire(), removeNode(), removeWire(),
-  //          nodeAt(x, y), wireNear(x, y), toJSON(), fromJSON()
-}
+new Graph();
+// addNode(node), removeNode(id), connect(wire), disconnect(from, to), toSheet({ id, title })
 
-function layoutGraph(graph, { iterations = 100, k = 1, repulsion = 1000 });
-
-function toAscii(graph, { width = 60, height = 20 });
+layoutGraph(graph);                   // sets x and y on every node
+toAscii(graph, width = 80, height = 24);
 ```
 
 ---
